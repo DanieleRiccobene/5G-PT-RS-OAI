@@ -1,0 +1,20 @@
+gNB:
+[TELNETSRV] Telnet client connected....
+[TELNETSRV] Command received: readc 17 filled 17 "rrc ptrs 1 0 2 4"
+[TELNETSRV] Telnet Client disconnected.
+[NR_RRC] PT-RS update UE 1: draining DL HARQ before offset 0 (xid 0)
+[NR_RRC] PT-RS update UE 1: requested L=2 K=4 with offset 0 (xid 0)
+[NR_RRC] PT-RS update UE 1: sent offset 0, waiting for RRCReconfigurationComplete (xid 0)
+[TELNETSRV] Telnet server waiting for connection...
+
+python:
+(base) openlab@openlab-X570-Phantom-Gaming-4:~/oai-pilots$ python3 tests/nr-ptrs/set_ptrs_offset.py   --ue-id 1 --offset 0   --time-spacing 2 --freq-spacing 4   --port 9081 --gnb-log /tmp/gnb-phone-ue-watch.log
+Queued PT-RS offset 0 for RRC UE 1; check gNB PT-RS update logs for acceptance/completion
+Requested PT-RS spacings L=2 symbols K=4 RBs
+softmodem_gnb>
+[NR_RRC] PT-RS update UE 1: draining DL HARQ before offset 0 (xid 0)
+[NR_RRC] PT-RS update UE 1: requested L=2 K=4 with offset 0 (xid 0)
+[NR_RRC] PT-RS update UE 1: sent offset 0, waiting for RRCReconfigurationComplete (xid 0)
+[NR_RRC] PT-RS update UE 1: applied L=2 K=4 with offset 0 (xid 0)
+[NR_RRC] PT-RS update UE 1: completed offset 0 (xid 0)
+
