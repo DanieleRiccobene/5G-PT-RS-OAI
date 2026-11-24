@@ -956,9 +956,27 @@ nfapi_nr_dl_tti_pdsch_pdu_rel15_t *prepare_pdsch_pdu(nfapi_nr_dl_tti_request_pdu
   const NR_tda_info_t *tda_info = &sched_pdsch->tda_info;
   pdsch_pdu->StartSymbolIndex = tda_info->startSymbolIndex;
   pdsch_pdu->NrOfSymbols = tda_info->nrOfSymbols;
-  /* Check and validate PTRS values */
-  if (dmrs_parms->phaseTrackingRS) {
-    bool valid_ptrs_setup = set_dl_ptrs_values(dmrs_parms->phaseTrackingRS,
+  /* Check and validate PTRS values.
+   * NOTE: sched_pdsch->dmrs_parms.phaseTrackingRS is a raw pointer into the UE's
+   * CellGroupConfig, cached in the HARQ process at the first transmission. On a
+   * HARQ retransmission that straddles a CellGroupConfig rebuild (e.g. the
+   * RRCReconfiguration at PDU-session setup frees the old CellGroup via
+   * ack_reconfig()), that cached pointer dangles and set_dl_ptrs_values() would
+   * dereference freed memory (use-after-free, SIGSEGV at MCS>=2). Re-derive the
+   * PT-RS config from the current pdsch_Config, which always tracks the live
+   * CellGroup, instead of trusting the cached pointer. */
+  NR_PTRS_DownlinkConfig_t *ptrs_config = NULL;
+  if (dmrs_parms->phaseTrackingRS && pdsch_Config) {
+    const NR_SetupRelease_DMRS_DownlinkConfig_t *dl_dmrs =
+        (tda_info->mapping_type == typeB) ? pdsch_Config->dmrs_DownlinkForPDSCH_MappingTypeB
+                                          : pdsch_Config->dmrs_DownlinkForPDSCH_MappingTypeA;
+    if (dl_dmrs && dl_dmrs->present == NR_SetupRelease_DMRS_DownlinkConfig_PR_setup && dl_dmrs->choice.setup
+        && dl_dmrs->choice.setup->phaseTrackingRS
+        && dl_dmrs->choice.setup->phaseTrackingRS->present == NR_SetupRelease_PTRS_DownlinkConfig_PR_setup)
+      ptrs_config = dl_dmrs->choice.setup->phaseTrackingRS->choice.setup;
+  }
+  if (ptrs_config) {
+    bool valid_ptrs_setup = set_dl_ptrs_values(ptrs_config,
                                                pdsch_pdu->rbSize,
                                                pdsch_pdu->mcsIndex[0],
                                                pdsch_pdu->mcsTable[0],
